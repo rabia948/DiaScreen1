@@ -1,0 +1,5 @@
+Name,Age,Height_cm,Weight_kg,BloodPressure,Pregnancies,FamilyHistory,Glucose,Insulin,SkinThickness
+Patient A,34,165,62,72,1,None,,,
+Patient B,52,158,84,88,4,Some,,,
+Patient C,45,170,95,92,0,Strong,165,130,32
+Patient D,29,160,58,70,2,None,,,
