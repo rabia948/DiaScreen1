@@ -116,16 +116,4 @@ The app opens in your browser at http://localhost:8501. Create an account, sign 
 Without any blood test, the quick model still catches about 3 out of 4 diabetes cases. That makes it useful for deciding *who should get tested*, but it does not replace the test.
 
 ---
-
-## 5. Key ideas to explain in your presentation or viva
-
-1. **Impossible zeros:** a glucose or BMI of 0 is not possible, so these zeros are treated as missing values (652 in total).
-2. **Stratified split:** the train and test sets keep the same share of diabetes cases (about 35 %).
-3. **No data leakage:** missing values are filled with the *training-set* median inside the sklearn `Pipeline`, so the test set never affects training.
-4. **Class imbalance:** only 35 % of people have diabetes, so the models use `class_weight="balanced"`.
-5. **Model selection with 5-fold cross-validation:** `GridSearchCV` tunes each algorithm on the training set only.
-6. **Why F2 and recall:** in screening, missing a sick person (a false negative) is worse than a false alarm. F2 weights recall twice as heavily as precision.
-7. **Explanation:** each input is swapped with the median value, and the change in risk shows how much that input pushed the result up or down.
-8. **Limitations:** the data covers only women aged 21+ from one community in the USA, so DiaScreen is a screening aid, not a diagnosis.
-
-Dataset details and references are in [`data/README.md`](data/README.md).
+t details and references are in [`data/README.md`](data/README.md).
