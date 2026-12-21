@@ -1,0 +1,153 @@
+{
+  "screening": {
+    "best": "Logistic Regression",
+    "features": [
+      "Age",
+      "BMI",
+      "BloodPressure",
+      "Pregnancies",
+      "DiabetesPedigreeFunction"
+    ],
+    "cv_results": [
+      {
+        "model": "Logistic Regression",
+        "best_params": {
+          "C": 0.1
+        },
+        "f2": 0.631,
+        "recall": 0.664,
+        "f1": 0.59,
+        "roc_auc": 0.756,
+        "accuracy": 0.679,
+        "max_risk_drop": 0.0,
+        "max_risk_jump": 0.026,
+        "sanity_check": true
+      },
+      {
+        "model": "KNN",
+        "best_params": {
+          "n_neighbors": 15,
+          "weights": "distance"
+        },
+        "f2": 0.417,
+        "recall": 0.398,
+        "f1": 0.453,
+        "roc_auc": 0.74,
+        "accuracy": 0.676,
+        "max_risk_drop": 1.0,
+        "max_risk_jump": 0.614,
+        "sanity_check": false
+      },
+      {
+        "model": "Decision Tree",
+        "best_params": {
+          "max_depth": 4,
+          "min_samples_leaf": 10
+        },
+        "f2": 0.695,
+        "recall": 0.767,
+        "f1": 0.613,
+        "roc_auc": 0.693,
+        "accuracy": 0.66,
+        "max_risk_drop": 0.291,
+        "max_risk_jump": 0.703,
+        "sanity_check": false
+      },
+      {
+        "model": "ANN (MLP)",
+        "best_params": {
+          "alpha": 1.0,
+          "hidden_layer_sizes": [
+            16,
+            8
+          ]
+        },
+        "f2": 0.495,
+        "recall": 0.482,
+        "f1": 0.518,
+        "roc_auc": 0.753,
+        "accuracy": 0.687,
+        "max_risk_drop": 0.047,
+        "max_risk_jump": 0.034,
+        "sanity_check": false
+      }
+    ]
+  },
+  "detailed": {
+    "best": "Logistic Regression",
+    "features": [
+      "Pregnancies",
+      "Glucose",
+      "BloodPressure",
+      "SkinThickness",
+      "Insulin",
+      "BMI",
+      "DiabetesPedigreeFunction",
+      "Age"
+    ],
+    "cv_results": [
+      {
+        "model": "Logistic Regression",
+        "best_params": {
+          "C": 0.1
+        },
+        "f2": 0.704,
+        "recall": 0.72,
+        "f1": 0.682,
+        "roc_auc": 0.845,
+        "accuracy": 0.767,
+        "max_risk_drop": 0.0,
+        "max_risk_jump": 0.022,
+        "sanity_check": true
+      },
+      {
+        "model": "KNN",
+        "best_params": {
+          "n_neighbors": 15,
+          "weights": "uniform"
+        },
+        "f2": 0.593,
+        "recall": 0.571,
+        "f1": 0.632,
+        "roc_auc": 0.832,
+        "accuracy": 0.769,
+        "max_risk_drop": 0.667,
+        "max_risk_jump": 0.2,
+        "sanity_check": false
+      },
+      {
+        "model": "Decision Tree",
+        "best_params": {
+          "max_depth": 3,
+          "min_samples_leaf": 10
+        },
+        "f2": 0.751,
+        "recall": 0.837,
+        "f1": 0.653,
+        "roc_auc": 0.793,
+        "accuracy": 0.689,
+        "max_risk_drop": 0.207,
+        "max_risk_jump": 0.695,
+        "sanity_check": false
+      },
+      {
+        "model": "ANN (MLP)",
+        "best_params": {
+          "alpha": 0.1,
+          "hidden_layer_sizes": [
+            16,
+            8
+          ]
+        },
+        "f2": 0.644,
+        "recall": 0.644,
+        "f1": 0.647,
+        "roc_auc": 0.786,
+        "accuracy": 0.756,
+        "max_risk_drop": 0.777,
+        "max_risk_jump": 0.059,
+        "sanity_check": false
+      }
+    ]
+  }
+}

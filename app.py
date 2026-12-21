@@ -1,7 +1,12 @@
 """DiaScreen - AI-based early diabetes risk screening.
 
 Run the pipeline once (python pipeline/run_all.py), then:  streamlit run app.py
+If the models are missing (e.g. a fresh deployment on Streamlit Community Cloud), the app
+runs the pipeline itself on first start.
 """
+import subprocess
+import sys
+
 import streamlit as st
 
 from src import auth, config, ui
@@ -12,9 +17,23 @@ ui.apply_style()
 auth.init_db()
 
 # ---- the models must exist first (created by the pipeline)
+@st.cache_resource(show_spinner=False)
+def train_models():
+    """Run pipeline/run_all.py once per server. Streamlit makes other visitors wait for it."""
+    return subprocess.run([sys.executable, str(config.ROOT / "pipeline" / "run_all.py")],
+                          cwd=config.ROOT, capture_output=True, text=True)
+
+
 if not models_ready():
-    ui.page_header("Models not found", "Run the training pipeline once, then refresh this page.")
-    st.code("python pipeline/run_all.py", language="bash")
+    ui.page_header("Setting up DiaScreen", "First start: training the models on the dataset. "
+                                         "This takes about one to two minutes and happens only once.")
+    with st.spinner("Training and evaluating the models…"):
+        result = train_models()
+    if result.returncode == 0 and models_ready():
+        st.rerun()
+    train_models.clear()
+    st.error("Training failed. Run `python pipeline/run_all.py` in the project folder to see the details.")
+    st.code((result.stdout + result.stderr)[-3000:])
     st.stop()
 
 from views import (assessment, batch, common, dashboard, dataset, history, login,  # noqa: E402
