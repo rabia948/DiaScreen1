@@ -135,19 +135,3 @@ The app opens in your browser at http://localhost:8501. Create an account, sign 
 
 Metrics in the first columns use the standard 50 % cut-off. The app itself advises a blood test from 35 % risk (medium or high); at that cut-off both models catch about 9 out of 10 diabetes cases, at the cost of sending more people for a test. That makes it useful for deciding *who should get tested*, but it does not replace the test.
 
----
-
-## 5. Key ideas to explain in your presentation or viva
-
-1. **Impossible zeros:** a glucose or BMI of 0 is not possible, so these zeros are treated as missing values (652 in total).
-2. **Stratified split:** the train and test sets keep the same share of diabetes cases (about 35 %).
-3. **No data leakage:** missing values are filled with the *training-set* median inside the sklearn `Pipeline`, so the test set never affects training.
-4. **Class imbalance:** only 35 % of people have diabetes, so the models use `class_weight="balanced"`.
-5. **Model selection with 5-fold cross-validation:** `GridSearchCV` tunes each algorithm on the training set only.
-6. **Why F2 and recall:** in screening, missing a sick person (a false negative) is worse than a false alarm. F2 weights recall twice as heavily as precision.
-7. **Explanation:** each input is swapped with the median value, and the change in risk shows how much that input pushed the result up or down.
-8. **Sanity check before choosing a model (main design conflict):** the what-if simulator changes one value at a time, so the model must react sensibly. The Decision Tree had the highest recall, but its risk *fell* as age or glucose rose and jumped by up to 70 points for a one-unit change; KNN and the ANN also lowered risk as some values rose. Only Logistic Regression passed, so it was selected even though its F2 is lower. Only models that pass the check can be selected.
-9. **Blood pressure:** people know their BP as two numbers (e.g. 120/80). The app asks for both and shows the BP category, but only the lower (diastolic) number goes into the model, because that is the only one in the dataset.
-10. **Limitations:** the data covers only women aged 21+ from one community in the USA, so DiaScreen is a screening aid, not a diagnosis.
-
-Dataset details and references are in [`data/README.md`](data/README.md).
