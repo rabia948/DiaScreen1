@@ -92,9 +92,9 @@ def apply_style():
     st.markdown(CSS, unsafe_allow_html=True)
 
 
-def page_header(title, subtitle=""):
-    sub = f'<div class="ph-sub">{subtitle}</div>' if subtitle else ""
-    st.markdown(f'<div class="ph"><div class="ph-title">{title}</div>{sub}</div>', unsafe_allow_html=True)
+def page_header(eyebrow, title, subtitle=""):
+    st.markdown(f'<div class="ph"><div class="ph-eyebrow">{eyebrow}</div><div class="ph-title">{title}</div>'
+                f'<div class="ph-sub">{subtitle}</div></div>', unsafe_allow_html=True)
 
 
 @contextmanager
@@ -138,6 +138,16 @@ def facts(rows):
 
 def empty(title, text):
     st.markdown(f'<div class="empty"><b>{title}</b>{text}</div>', unsafe_allow_html=True)
+
+
+def disclaimer():
+    note("<b>Screening aid only.</b> DiaScreen is an academic project and does not diagnose diabetes. "
+         "Only a blood test (fasting glucose or HbA1c) can confirm it — please consult a doctor.", "warn")
+
+
+def footer():
+    st.markdown('<div class="foot">DiaScreen · AI-based early diabetes risk screening · '
+                'Air University, Aerospace &amp; Aviation Campus, Kamra</div>', unsafe_allow_html=True)
 
 
 def logo_b64():
