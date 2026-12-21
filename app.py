@@ -13,19 +13,19 @@ auth.init_db()
 
 # ---- the models must exist first (created by the pipeline)
 if not models_ready():
-    ui.page_header("Setup", "Models not found", "Run the training pipeline once, then refresh this page.")
+    ui.page_header("Models not found", "Run the training pipeline once, then refresh this page.")
     st.code("python pipeline/run_all.py", language="bash")
     st.stop()
 
-from views import (about, assessment, batch, common, dashboard, dataset, guide,  # noqa: E402
-                   history, login, performance, whatif)
+from views import (assessment, batch, common, dashboard, dataset, history, login,  # noqa: E402
+                   performance, whatif)
 
 # ---- sign-in screen
 if "user" not in st.session_state:
     login.render()
     st.stop()
 
-# ---- navigation, grouped into sections
+# ---- navigation
 P = {
     "dashboard": st.Page(dashboard.render, title="Dashboard", icon=":material/space_dashboard:",
                          url_path="dashboard", default=True),
@@ -33,22 +33,14 @@ P = {
     "whatif": st.Page(whatif.render, title="What-if simulator", icon=":material/tune:", url_path="what-if"),
     "batch": st.Page(batch.render, title="Batch screening", icon=":material/groups:", url_path="batch"),
     "history": st.Page(history.render, title="My history", icon=":material/history:", url_path="history"),
-    "dataset": st.Page(dataset.render, title="About the dataset", icon=":material/dataset:", url_path="dataset"),
+    "dataset": st.Page(dataset.render, title="Dataset", icon=":material/dataset:", url_path="dataset"),
     "performance": st.Page(performance.render, title="Model performance", icon=":material/insights:",
                            url_path="model"),
-    "guide": st.Page(guide.render, title="Health guide", icon=":material/menu_book:", url_path="guide"),
-    "about": st.Page(about.render, title="About the project", icon=":material/info:", url_path="about"),
 }
 common.PAGES.update(P)
 
-st.logo(str(config.ROOT / "assets" / "brand.png"), size="large")
-nav = st.navigation({
-    "Overview": [P["dashboard"]],
-    "Screening": [P["assessment"], P["whatif"], P["batch"]],
-    "Records": [P["history"]],
-    "Data & model": [P["dataset"], P["performance"]],
-    "Help": [P["guide"], P["about"]],
-})
+st.logo(str(config.ROOT / "assets" / "brand.png"), size="large", icon_image=str(config.LOGO))
+nav = st.navigation(list(P.values()))
 
 with st.sidebar:
     u = st.session_state.user

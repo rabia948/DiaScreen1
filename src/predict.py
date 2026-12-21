@@ -26,6 +26,31 @@ def probability(model, row, features):
     return float(model.predict_proba(X)[0][1])
 
 
+# Features where a higher value should never lower the predicted risk
+RISK_FACTORS = ["BMI", "BloodPressure", "Age", "Glucose"]
+
+
+def risk_behaviour(model, X, features, n_people=40):
+    """Sanity check used when choosing a model. For a sample of real people, raise each risk factor
+    one unit at a time (from the 5th percentile to 20 % above the highest value in the data) and record
+      max_drop - the biggest fall in risk while the factor goes up (a sensible model: about 0)
+      max_jump - the biggest change in risk caused by a single one-unit step."""
+    sample = X.sample(min(n_people, len(X)), random_state=config.RANDOM_STATE)
+    out = {"max_drop": 0.0, "drop_feature": None, "max_jump": 0.0, "jump_feature": None}
+    for f in [f for f in RISK_FACTORS if f in features]:
+        col = X[f].dropna()
+        grid = np.arange(np.floor(col.quantile(.05)), col.max() * 1.2 + 1, 1.0)
+        rows = pd.concat([sample.assign(**{f: v}) for v in grid], ignore_index=True)
+        p = model.predict_proba(rows[features])[:, 1].reshape(len(grid), len(sample))
+        drop = float(np.max(np.maximum.accumulate(p, axis=0) - p))
+        jump = float(np.abs(np.diff(p, axis=0)).max())
+        if drop >= out["max_drop"]:
+            out["max_drop"], out["drop_feature"] = drop, f
+        if jump >= out["max_jump"]:
+            out["max_jump"], out["jump_feature"] = jump, f
+    return out
+
+
 def risk_level(p):
     if p < config.LOW_MAX:
         return "LOW"
@@ -56,6 +81,28 @@ def bmi_category(bmi):
     return "Obese"
 
 
+def bp_category(systolic, diastolic):
+    """Blood pressure category (American Heart Association, 2017)."""
+    if not systolic or not diastolic:
+        return "Not known"
+    if systolic > 180 or diastolic > 120:
+        return "Hypertensive crisis"
+    if systolic >= 140 or diastolic >= 90:
+        return "High, stage 2"
+    if systolic >= 130 or diastolic >= 80:
+        return "High, stage 1"
+    if systolic >= 120:
+        return "Elevated"
+    return "Normal"
+
+
+def bp_text(systolic, diastolic):
+    """'120/80 mm Hg (Normal)' or 'not known'."""
+    if not systolic or not diastolic:
+        return "not known"
+    return f"{systolic}/{diastolic} mm Hg ({bp_category(systolic, diastolic)})"
+
+
 def next_step(level):
     return {
         "LOW": "Your risk looks low. No urgent test is needed — keep healthy habits and have a "
@@ -67,14 +114,23 @@ def next_step(level):
     }[level]
 
 
-def advice(age, bmi, bp, family, mode):
+def advice(age, bmi, systolic, diastolic, family, mode):
     tips = []
     cat = bmi_category(bmi)
     if cat in ("Overweight", "Obese"):
         tips.append(f"Your BMI ({bmi:.1f}) is in the {cat.lower()} range. Losing even 5–7 % of "
                     "body weight noticeably lowers diabetes risk.")
-    if bp and bp >= 90:
-        tips.append("Your diastolic blood pressure is high. Reduce salt and have it checked by a doctor.")
+    cat_bp = bp_category(systolic, diastolic)
+    if cat_bp == "Hypertensive crisis":
+        tips.append(f"Your blood pressure ({systolic}/{diastolic}) is dangerously high. If you also have chest pain, "
+                    "shortness of breath, weakness or vision changes, get emergency care now; otherwise recheck "
+                    "it in a few minutes and see a doctor today.")
+    elif cat_bp.startswith("High"):
+        tips.append(f"Your blood pressure ({systolic}/{diastolic}) is in the {cat_bp.lower()} range. Reduce salt "
+                    "and have it checked by a doctor.")
+    elif cat_bp == "Elevated":
+        tips.append(f"Your blood pressure ({systolic}/{diastolic}) is slightly elevated. Less salt and more "
+                    "activity can bring it back to normal.")
     if family != "None known":
         tips.append("Diabetes runs in your family, so a yearly blood sugar test is important for you.")
     if age >= 45:
@@ -108,9 +164,15 @@ def batch_predict(models, raw):
     """Score every row of an uploaded table. Returns (results DataFrame or None, list of problems)."""
     df = raw.copy()
     df.columns = [c.strip() for c in df.columns]
-    for col in ["Age", "BloodPressure", "Pregnancies"]:
+    for col in ["Age", "Pregnancies"]:
         if col not in df.columns:
             return None, [f"Missing required column: {col}"]
+    if "Diastolic" in df.columns:          # separate upper / lower columns
+        df["BloodPressure"] = df["Diastolic"]
+    elif "BloodPressure" in df.columns:    # "120/80" -> 80 (the model uses the lower number)
+        df["BloodPressure"] = df["BloodPressure"].astype(str).str.split("/").str[-1].str.strip()
+    else:
+        return None, ["Add a BloodPressure column (for example 120/80), or Systolic and Diastolic columns."]
     if "BMI" not in df.columns:
         if {"Height_cm", "Weight_kg"} <= set(df.columns):
             h = pd.to_numeric(df["Height_cm"], errors="coerce") / 100

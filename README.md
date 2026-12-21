@@ -1,6 +1,17 @@
 # DiaScreen – AI-Based Early Diabetes Risk Screening
 
-Air University, Aerospace & Aviation Campus, Kamra · Department of Computer Science · Artificial Intelligence semester project
+Air University, Aerospace & Aviation Campus, Kamra · Department of Computer Science · Artificial Intelligence Lab – Complex Computing Activity (CCA), BSCS-F24B (VB)
+
+| | |
+|---|---|
+| **Team** | Rida Zainab (245145): data, machine learning, evaluation · Rabia Ashraf (245201): app, testing, GitHub |
+| **Instructor** | Sir Mustajab Hussain |
+| **Algorithm** | Logistic Regression (selected), compared with KNN, Decision Tree and ANN (MLP), all permitted by the brief |
+| **Report** | [docs/report/DiaScreen_Report.pdf](docs/report/DiaScreen_Report.pdf) |
+| **Slides** | [docs/slides/DiaScreen_Presentation.pptx](docs/slides/DiaScreen_Presentation.pptx) |
+| **Workflow diagram** | [docs/diagrams/workflow.png](docs/diagrams/workflow.png) |
+| **Screenshots** | [docs/screenshots/](docs/screenshots/) |
+| **Live demo** | *add the Streamlit Community Cloud link here if deployed* |
 
 DiaScreen estimates a person's risk of diabetes with machine learning and tells them whether they should get a blood test.
 
@@ -41,7 +52,7 @@ DiaScreen/
 │
 ├── views/                     ← one file per app page
 │   ├── login.py  dashboard.py  assessment.py  whatif.py  batch.py
-│   ├── history.py  dataset.py  performance.py  guide.py  about.py
+│   ├── history.py  dataset.py  performance.py
 │   └── common.py
 │
 ├── models/                    ← trained models (created by step 4)
@@ -81,7 +92,7 @@ python pipeline/step5_evaluate_models.py
 | **1. Understand the data** | Size, columns, statistics, class balance, impossible zeros | `reports/data_summary.json` |
 | **2. Clean and split** | Marks impossible zeros as missing; makes a stratified 80/20 train/test split | `data/processed/*.csv`, `reports/cleaning_report.json` |
 | **3. Visualize** | Class balance, missing values, distributions, correlations | `reports/figures/eda/*.png` |
-| **4. Train and compare** | Logistic Regression, Random Forest and SVM, tuned with 5-fold cross-validation; picks the best by F2-score | `models/*.pkl`, `reports/training_results.json` |
+| **4. Train and compare** | Logistic Regression, KNN, Decision Tree and ANN (MLP) — the algorithms permitted by the brief — tuned with 5-fold cross-validation; keeps only models that pass the sanity check (risk never falls when BMI, BP, age or glucose rise, no jumps over 20 points per unit), then picks the best by F2-score | `models/*.pkl`, `reports/training_results.json` |
 | **5. Evaluate** | Scores on the unseen test set: confusion matrix, ROC curve, feature importance | `reports/evaluation.json`, `reports/figures/evaluation/*.png` |
 
 ### Step 6 – Start the app
@@ -92,29 +103,37 @@ The app opens in your browser at http://localhost:8501. Create an account, sign 
 
 ---
 
+## Example input and output
+
+| Input (quick screening) | Output |
+|---|---|
+| Female, 42 years, 160 cm, 92 kg, BP 138/88, 3 pregnancies, some family history | **64 % – MEDIUM risk.** "Get a blood sugar test (fasting glucose or HbA1c) within the next few weeks." Main factors: age +10.2, BMI +8.7 points |
+| 23 years, BMI 21.5, lower BP 70, no family history | **10 % – LOW risk** |
+| What-if: weight 80 → 68 kg | Risk 51 % → 39 % |
+| Batch CSV `data/templates/batch_template.csv` | Table of all people sorted by risk; rows with missing or impossible values are listed and skipped |
+
 ## 3. What is in the app
 
-| Section | Page | What it shows |
-|---|---|---|
-| Overview | Dashboard | Your latest result, risk trend, shortcuts |
-| Screening | New assessment | Form in 3 parts → risk gauge, next step, the factors behind the result, advice, PDF report |
-| | What-if simulator | Change weight, blood pressure or glucose and watch the risk move |
-| | Batch screening | Upload a CSV and screen a whole group |
-| Records | My history | All saved assessments, trend chart, CSV download |
-| Data & model | About the dataset | Source, data dictionary, how the data was prepared, charts; raw records in a preview |
-| | Model performance | Algorithm comparison, confusion matrix, feature importance, ROC curves |
-| Help | Health guide, About | General diabetes information, project details |
+| Page | What it shows |
+|---|---|
+| Dashboard | Latest result and risk trend |
+| New assessment | Quick or detailed form → risk gauge, next step, factors, advice, PDF report |
+| What-if simulator | Change weight, blood pressure or glucose and see the new risk |
+| Batch screening | Upload a CSV and screen a group |
+| My history | All saved assessments |
+| Dataset | Columns, missing values, charts, records |
+| Model performance | Algorithm comparison, confusion matrix, feature importance, ROC curve |
 
 ---
 
 ## 4. Results (test set, 154 people never seen in training)
 
-| Mode | Selected model | Accuracy | Precision | Recall | F1 | ROC-AUC |
-|---|---|---|---|---|---|---|
-| Quick screening (5 features) | SVM | 0.66 | 0.51 | **0.76** | 0.61 | 0.74 |
-| Detailed (8 features) | Random Forest | 0.73 | 0.58 | **0.78** | 0.67 | 0.82 |
+| Mode | Selected model | Accuracy | Precision | Recall | F1 | ROC-AUC | Recall at 35 % cut-off |
+|---|---|---|---|---|---|---|---|
+| Quick screening (5 features) | Logistic Regression | 0.68 | 0.54 | **0.69** | 0.60 | 0.73 | **0.89** |
+| Detailed (8 features) | Logistic Regression | 0.71 | 0.57 | **0.67** | 0.61 | 0.81 | **0.89** |
 
-Without any blood test, the quick model still catches about 3 out of 4 diabetes cases. That makes it useful for deciding *who should get tested*, but it does not replace the test.
+Metrics in the first columns use the standard 50 % cut-off. The app itself advises a blood test from 35 % risk (medium or high); at that cut-off both models catch about 9 out of 10 diabetes cases, at the cost of sending more people for a test. That makes it useful for deciding *who should get tested*, but it does not replace the test.
 
 ---
 
@@ -127,6 +146,8 @@ Without any blood test, the quick model still catches about 3 out of 4 diabetes 
 5. **Model selection with 5-fold cross-validation:** `GridSearchCV` tunes each algorithm on the training set only.
 6. **Why F2 and recall:** in screening, missing a sick person (a false negative) is worse than a false alarm. F2 weights recall twice as heavily as precision.
 7. **Explanation:** each input is swapped with the median value, and the change in risk shows how much that input pushed the result up or down.
-8. **Limitations:** the data covers only women aged 21+ from one community in the USA, so DiaScreen is a screening aid, not a diagnosis.
+8. **Sanity check before choosing a model (main design conflict):** the what-if simulator changes one value at a time, so the model must react sensibly. The Decision Tree had the highest recall, but its risk *fell* as age or glucose rose and jumped by up to 70 points for a one-unit change; KNN and the ANN also lowered risk as some values rose. Only Logistic Regression passed, so it was selected even though its F2 is lower. Only models that pass the check can be selected.
+9. **Blood pressure:** people know their BP as two numbers (e.g. 120/80). The app asks for both and shows the BP category, but only the lower (diastolic) number goes into the model, because that is the only one in the dataset.
+10. **Limitations:** the data covers only women aged 21+ from one community in the USA, so DiaScreen is a screening aid, not a diagnosis.
 
 Dataset details and references are in [`data/README.md`](data/README.md).

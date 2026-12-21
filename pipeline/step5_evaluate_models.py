@@ -13,13 +13,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.base import clone
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score, roc_curve)
 from sklearn.pipeline import Pipeline
-from sklearn.svm import SVC
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neural_network import MLPClassifier
+from sklearn.tree import DecisionTreeClassifier
 
 import _setup
 from src import config
@@ -28,8 +29,9 @@ from src.data_prep import load_split, make_preprocessor
 warnings.filterwarnings("ignore")
 _setup.banner(5, "Evaluate on the test set")
 ALGOS = {"Logistic Regression": LogisticRegression(max_iter=1000, class_weight="balanced"),
-         "Random Forest": RandomForestClassifier(class_weight="balanced", random_state=config.RANDOM_STATE),
-         "SVM": SVC(probability=True, class_weight="balanced", random_state=config.RANDOM_STATE)}
+         "KNN": KNeighborsClassifier(),
+         "Decision Tree": DecisionTreeClassifier(class_weight="balanced", random_state=config.RANDOM_STATE),
+         "ANN (MLP)": MLPClassifier(max_iter=2000, random_state=config.RANDOM_STATE)}
 
 train, test = load_split()
 training = json.loads(config.TRAINING_RESULTS.read_text())
@@ -51,7 +53,8 @@ for mode, info in config.MODES.items():
     table = {}
     for row in training[mode]["cv_results"]:
         params = {f"model__{k}": v for k, v in row["best_params"].items()}
-        pipe = Pipeline([("prep", make_preprocessor()), ("model", clone(ALGOS[row["model"]]))])
+        algo = clone(ALGOS[row["model"]])
+        pipe = Pipeline([("prep", make_preprocessor()), ("model", algo)])
         pipe.set_params(**params).fit(Xtr, ytr)
         table[row["model"]] = {k: round(float(v), 3) for k, v in
                                metrics(yte, pipe.predict(Xte), pipe.predict_proba(Xte)[:, 1]).items()}
@@ -86,8 +89,13 @@ for mode, info in config.MODES.items():
     plt.title(f"Feature importance - {info['label']}"); plt.xlabel("Drop in ROC-AUC when shuffled")
     plt.tight_layout(); plt.savefig(out / f"{mode}_feature_importance.png", dpi=130); plt.close()
 
+    # the app tells everyone at MEDIUM risk or above (>= 35 %) to get a blood test
+    flag = proba >= config.LOW_MAX
+    at_cutoff = {"cutoff": config.LOW_MAX, "Recall": round(float(recall_score(yte, flag)), 3),
+                 "Precision": round(float(precision_score(yte, flag)), 3),
+                 "Share flagged": round(float(flag.mean()), 3)}
     evaluation[mode] = {
-        "best": best, "features": feats, "test_rows": int(len(yte)),
+        "best": best, "features": feats, "test_rows": int(len(yte)), "at_test_cutoff": at_cutoff,
         "metrics": table[best], "comparison": table, "confusion_matrix": cm.tolist(),
         "roc": {"fpr": [round(float(v), 4) for v in fpr], "tpr": [round(float(v), 4) for v in tpr]},
         "importance": importance,
@@ -95,6 +103,8 @@ for mode, info in config.MODES.items():
         "cv_results": training[mode]["cv_results"],
     }
     print(f"  Selected model ({best}) -> recall {table[best]['Recall']:.3f}, ROC-AUC {table[best]['ROC-AUC']:.3f}")
+    print(f"  At the app's 'get a blood test' cut-off ({config.LOW_MAX:.0%}): recall {at_cutoff['Recall']:.3f}, "
+          f"precision {at_cutoff['Precision']:.3f}, {at_cutoff['Share flagged']:.0%} of people sent for a test")
 
 plt.figure(figsize=(6, 5))
 for mode, info in config.MODES.items():
